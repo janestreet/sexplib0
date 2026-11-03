@@ -4,7 +4,6 @@ open Format
 include Sexp_intf.Definitions
 
 let sexp_of_t t = t
-let sexp_of_t__stack t = t
 let t_of_sexp t = t
 
 let rec compare_list a b =
@@ -150,15 +149,11 @@ module Printing = struct
   ;;
 
   [@@@expand_inline
-    [%%template
-    [@@@alloc.default a @ m = (stack_local, heap_global)]
-
     let bytes_of_buffer buf =
-      (let len = Buffer.length buf in
-       let bytes = (Bytes.create [@alloc a]) len in
-       Buffer.blit buf 0 bytes 0 len;
-       Bytes.unsafe_to_string bytes)
-      [@exclave_if_stack a]
+      let len = Buffer.length buf in
+      let bytes = Bytes.create len in
+      Buffer.blit buf 0 bytes 0 len;
+      Bytes.unsafe_to_string bytes
     ;;
 
     let to_stack_buffer_mach_internal sexp ~mach_maybe_esc_str =
@@ -197,23 +192,19 @@ module Printing = struct
     ;;
 
     let bytes_of_stack_buffer stack_buf =
-      (let len = Stack_buffer.length stack_buf in
-       let bytes = (Bytes.create [@alloc a]) len in
-       Stack_buffer.unsafe_blit_all stack_buf bytes;
-       Bytes.unsafe_to_string bytes)
-      [@exclave_if_stack a]
+      let len = Stack_buffer.length stack_buf in
+      let bytes = Bytes.create len in
+      Stack_buffer.unsafe_blit_all stack_buf bytes;
+      Bytes.unsafe_to_string bytes
     ;;
 
     let to_string_mach_internal t ~mach_maybe_esc_str =
       match t with
-      | Atom str -> mach_maybe_esc_str str [@exclave_if_stack a]
+      | Atom str -> mach_maybe_esc_str str
       | sexp ->
-        (let stack_buf =
-           (to_stack_buffer_mach_internal [@alloc a]) sexp ~mach_maybe_esc_str
-         in
-         let result = (bytes_of_stack_buffer [@alloc a]) stack_buf in
-         result)
-        [@exclave_if_stack a]
+        let stack_buf = to_stack_buffer_mach_internal sexp ~mach_maybe_esc_str in
+        let result = bytes_of_stack_buffer stack_buf in
+        result
     ;;
 
     let to_string_hum_internal
@@ -224,7 +215,7 @@ module Printing = struct
       ~maybe_globalize
       ~to_buffer_hum
       =
-      match[@exclave_if_stack a] sexp with
+      match sexp with
       | Atom str
         when match index_of_newline str 0 with
              | None -> true
@@ -233,86 +224,33 @@ module Printing = struct
         let sexp = maybe_globalize sexp in
         let buf = buffer () in
         to_buffer_hum ~buf ?indent ?max_width sexp;
-        (bytes_of_buffer [@alloc a]) buf
-    ;;]]
+        bytes_of_buffer buf
+    ;;
 
-  let bytes_of_buffer__stack buf =
-    let len = Buffer.length buf in
-    let bytes = Bytes.create len in
-    Buffer.blit buf 0 bytes 0 len;
-    Bytes.unsafe_to_string bytes
-  ;;
-
-  let to_stack_buffer_mach_internal__stack sexp ~mach_maybe_esc_str =
-    let rec loop may_need_space sexp stack_buf ~mach_maybe_esc_str =
-      match sexp with
-      | Atom str ->
-        let str' = mach_maybe_esc_str str in
-        let new_may_need_space = str' == str in
-        let stack_buf =
-          if may_need_space && new_may_need_space
-          then Stack_buffer.add_char stack_buf ' '
-          else stack_buf
-        in
-        let stack_buf = Stack_buffer.add_string stack_buf str' in
-        new_may_need_space, stack_buf
-      | List (h :: t) ->
-        let stack_buf = Stack_buffer.add_char stack_buf '(' in
-        let may_need_space, stack_buf = loop false h stack_buf ~mach_maybe_esc_str in
-        let stack_buf = loop_rest may_need_space t stack_buf ~mach_maybe_esc_str in
-        false, stack_buf
-      | List [] ->
-        let stack_buf = Stack_buffer.add_string stack_buf "()" in
-        false, stack_buf
-    and loop_rest may_need_space sexp stack_buf ~mach_maybe_esc_str =
-      match sexp with
-      | h :: t ->
-        let may_need_space, stack_buf =
-          loop may_need_space h stack_buf ~mach_maybe_esc_str
-        in
-        loop_rest may_need_space t stack_buf ~mach_maybe_esc_str
-      | [] -> Stack_buffer.add_char stack_buf ')'
-    in
-    let stack_buf = Stack_buffer.create () in
-    let _, stack_buf = loop false sexp stack_buf ~mach_maybe_esc_str in
-    stack_buf
-  ;;
-
-  let bytes_of_stack_buffer__stack stack_buf =
-    let len = Stack_buffer.length stack_buf in
-    let bytes = Bytes.create len in
-    Stack_buffer.unsafe_blit_all stack_buf bytes;
-    Bytes.unsafe_to_string bytes
-  ;;
-
-  let to_string_mach_internal__stack t ~mach_maybe_esc_str =
-    match t with
-    | Atom str -> mach_maybe_esc_str str
-    | sexp ->
-      let stack_buf = to_stack_buffer_mach_internal__stack sexp ~mach_maybe_esc_str in
-      let result = bytes_of_stack_buffer__stack stack_buf in
-      result
-  ;;
-
-  let to_string_hum_internal__stack
-    ?indent
-    ?max_width
-    sexp
-    ~mach_maybe_esc_str
-    ~maybe_globalize
-    ~to_buffer_hum
-    =
-    match sexp with
-    | Atom str
-      when match index_of_newline str 0 with
-           | None -> true
-           | Some _ -> false -> mach_maybe_esc_str str
-    | sexp ->
-      let sexp = maybe_globalize sexp in
-      let buf = buffer () in
-      to_buffer_hum ~buf ?indent ?max_width sexp;
-      bytes_of_buffer__stack buf
-  ;;
+    let to_buffer_gen_internal ~buf ~add_char ~add_string sexp ~mach_maybe_esc_str =
+      let rec loop may_need_space = function
+        | Atom str ->
+          let str' = mach_maybe_esc_str str in
+          let new_may_need_space = str' == str in
+          if may_need_space && new_may_need_space then add_char buf ' ';
+          add_string buf str';
+          new_may_need_space
+        | List (h :: t) ->
+          add_char buf '(';
+          let may_need_space = loop false h in
+          loop_rest may_need_space t;
+          false
+        | List [] ->
+          add_string buf "()";
+          false
+      and loop_rest may_need_space = function
+        | h :: t ->
+          let may_need_space = loop may_need_space h in
+          loop_rest may_need_space t
+        | [] -> add_char buf ')'
+      in
+      ignore (loop false sexp)
+    ;;]
 
   let bytes_of_buffer buf =
     let len = Buffer.length buf in
@@ -392,6 +330,31 @@ module Printing = struct
       bytes_of_buffer buf
   ;;
 
+  let to_buffer_gen_internal ~buf ~add_char ~add_string sexp ~mach_maybe_esc_str =
+    let rec loop may_need_space = function
+      | Atom str ->
+        let str' = mach_maybe_esc_str str in
+        let new_may_need_space = str' == str in
+        if may_need_space && new_may_need_space then add_char buf ' ';
+        add_string buf str';
+        new_may_need_space
+      | List (h :: t) ->
+        add_char buf '(';
+        let may_need_space = loop false h in
+        loop_rest may_need_space t;
+        false
+      | List [] ->
+        add_string buf "()";
+        false
+    and loop_rest may_need_space = function
+      | h :: t ->
+        let may_need_space = loop may_need_space h in
+        loop_rest may_need_space t
+      | [] -> add_char buf ')'
+    in
+    ignore (loop false sexp)
+  ;;
+
   [@@@end]
 
   module Make_pretty_printing (Helpers : Pretty_printing_helpers) :
@@ -412,28 +375,7 @@ module Printing = struct
     let to_buffer = to_buffer_mach
 
     let to_buffer_gen ~buf ~add_char ~add_string sexp =
-      let rec loop may_need_space = function
-        | Atom str ->
-          let str' = mach_maybe_esc_str str in
-          let new_may_need_space = str' == str in
-          if may_need_space && new_may_need_space then add_char buf ' ';
-          add_string buf str';
-          new_may_need_space
-        | List (h :: t) ->
-          add_char buf '(';
-          let may_need_space = loop false h in
-          loop_rest may_need_space t;
-          false
-        | List [] ->
-          add_string buf "()";
-          false
-      and loop_rest may_need_space = function
-        | h :: t ->
-          let may_need_space = loop may_need_space h in
-          loop_rest may_need_space t
-        | [] -> add_char buf ')'
-      in
-      ignore (loop false sexp)
+      to_buffer_gen_internal ~buf ~add_char ~add_string sexp ~mach_maybe_esc_str
     ;;
 
     (* String conversions *)
@@ -536,42 +478,29 @@ module Printing = struct
     ;;
 
     [@@@expand_inline
-      [%%template
-      [@@@alloc.default a @ m = (heap_global, stack_local)]
-
       let escaped s =
-        (let length_of_escaped_string = length_of_escaped_string s in
-         if length_of_escaped_string = String.length s
-         then s
-         else (
-           let bytes = (Bytes.create [@alloc a]) length_of_escaped_string in
-           escaped_bytes s bytes;
-           Bytes.unsafe_to_string bytes))
-        [@exclave_if_stack a]
+        let length_of_escaped_string = length_of_escaped_string s in
+        if length_of_escaped_string = String.length s
+        then s
+        else (
+          let bytes = Bytes.create length_of_escaped_string in
+          escaped_bytes s bytes;
+          Bytes.unsafe_to_string bytes)
       ;;
 
       let esc_str str =
-        (let estr = (escaped [@alloc a]) str in
-         let elen = String.length estr in
-         let res = (Bytes.create [@alloc a]) (elen + 2) in
-         Bytes.unsafe_blit_string ~src:estr ~src_pos:0 ~dst:res ~dst_pos:1 ~len:elen;
-         Bytes.unsafe_set res 0 '"';
-         Bytes.unsafe_set res (elen + 1) '"';
-         Bytes.unsafe_to_string res)
-        [@exclave_if_stack a]
+        let estr = escaped str in
+        let elen = String.length estr in
+        let res = Bytes.create (elen + 2) in
+        Bytes.unsafe_blit_string ~src:estr ~src_pos:0 ~dst:res ~dst_pos:1 ~len:elen;
+        Bytes.unsafe_set res 0 '"';
+        Bytes.unsafe_set res (elen + 1) '"';
+        Bytes.unsafe_to_string res
       ;;
 
-      let mach_maybe_esc_str str =
-        (if must_escape str then (esc_str [@alloc a]) str else str) [@exclave_if_stack a]
-      ;;
-
-      let to_string_mach sexp =
-        (to_string_mach_internal [@alloc a])
-          sexp
-          ~mach_maybe_esc_str:(mach_maybe_esc_str [@alloc a]) [@exclave_if_stack a]
-      ;;
-
-      let to_string = (to_string_mach [@alloc a])]]
+      let mach_maybe_esc_str str = if must_escape str then esc_str str else str
+      let to_string_mach sexp = to_string_mach_internal sexp ~mach_maybe_esc_str
+      let to_string = to_string_mach]
 
     let escaped s =
       let length_of_escaped_string = length_of_escaped_string s in
@@ -596,36 +525,6 @@ module Printing = struct
     let mach_maybe_esc_str str = if must_escape str then esc_str str else str
     let to_string_mach sexp = to_string_mach_internal sexp ~mach_maybe_esc_str
     let to_string = to_string_mach
-
-    let escaped__stack s =
-      let length_of_escaped_string = length_of_escaped_string s in
-      if length_of_escaped_string = String.length s
-      then s
-      else (
-        let bytes = Bytes.create length_of_escaped_string in
-        escaped_bytes s bytes;
-        Bytes.unsafe_to_string bytes)
-    ;;
-
-    let esc_str__stack str =
-      let estr = escaped__stack str in
-      let elen = String.length estr in
-      let res = Bytes.create (elen + 2) in
-      Bytes.unsafe_blit_string ~src:estr ~src_pos:0 ~dst:res ~dst_pos:1 ~len:elen;
-      Bytes.unsafe_set res 0 '"';
-      Bytes.unsafe_set res (elen + 1) '"';
-      Bytes.unsafe_to_string res
-    ;;
-
-    let mach_maybe_esc_str__stack str =
-      if must_escape str then esc_str__stack str else str
-    ;;
-
-    let to_string_mach__stack sexp =
-      to_string_mach_internal__stack sexp ~mach_maybe_esc_str:mach_maybe_esc_str__stack
-    ;;
-
-    let to_string__stack = to_string_mach__stack
 
     [@@@end]
 
@@ -737,17 +636,6 @@ end
 include Printing
 
 let globalize = Globalize.globalize
-
-let to_string_hum__stack ?indent ?max_width sexp =
-  to_string_hum_internal__stack
-    ?indent
-    ?max_width
-    sexp
-    ~mach_maybe_esc_str:mach_maybe_esc_str__stack
-    ~maybe_globalize:Globalize.maybe_globalize
-    ~to_buffer_hum
-;;
-
 let of_float_style = Dynamic.make (`No_underscores : [ `Underscores | `No_underscores ])
 let of_int_style = Dynamic.make (`No_underscores : [ `Underscores | `No_underscores ])
 
@@ -755,7 +643,29 @@ module Private = struct
   include Printing
 end
 
-let message name fields =
+[@@@expand_inline
+  let message name fields =
+    let rec conv_fields = function
+      | [] -> []
+      | (fname, fsexp) :: rest ->
+        (match fname with
+         | "" -> fsexp :: conv_fields rest
+         | _ -> List [ Atom fname; fsexp ] :: conv_fields rest)
+    in
+    List (Atom name :: conv_fields fields)
+  ;;]
+
+let message__stack name fields =
+  let rec conv_fields = function
+    | [] -> []
+    | (fname, fsexp) :: rest ->
+      (match fname with
+       | "" -> fsexp :: conv_fields rest
+       | _ -> List [ Atom fname; fsexp ] :: conv_fields rest)
+  in
+  List (Atom name :: conv_fields fields)
+
+and message name fields =
   let rec conv_fields = function
     | [] -> []
     | (fname, fsexp) :: rest ->
@@ -765,3 +675,5 @@ let message name fields =
   in
   List (Atom name :: conv_fields fields)
 ;;
+
+[@@@end]

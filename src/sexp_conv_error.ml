@@ -6,21 +6,24 @@ open Sexp_conv
 
 exception Of_sexp_error = Of_sexp_error
 
-let error ~loc ~sexp msg = of_sexp_error (sprintf "%s_of_sexp: %s" loc msg) sexp
-let simple_error msg loc sexp = error ~loc ~sexp msg
+let[@inline never] error ~loc ~sexp msg =
+  of_sexp_error (sprintf "%s_of_sexp: %s" loc msg) sexp
+;;
+
+let[@inline never] simple_error msg loc sexp = error ~loc ~sexp msg
 
 (* Errors concerning tuples *)
 
-let tuple_of_size_n_expected loc n sexp =
+let[@inline never] tuple_of_size_n_expected loc n sexp =
   error ~loc ~sexp (sprintf "tuple of size %d expected" n)
 ;;
 
-let tuple_pair_expected loc name sexp =
+let[@inline never] tuple_pair_expected loc name sexp =
   let msg = sprintf "%s_of_sexp: expected a pair beginning with label %s" loc name in
   of_sexp_error msg sexp
 ;;
 
-let tuple_incorrect_label loc name pos sexp =
+let[@inline never] tuple_incorrect_label loc name pos sexp =
   let msg =
     sprintf "%s_of_sexp: incorrect label for element %s at position %i" loc name pos
   in
@@ -29,17 +32,27 @@ let tuple_incorrect_label loc name pos sexp =
 
 (* Errors concerning sum types *)
 
-let stag_no_args = simple_error "this constructor does not take arguments"
+let[@inline never] stag_no_args loc sexp =
+  simple_error "this constructor does not take arguments" loc sexp
+;;
 
-let stag_incorrect_n_args loc tag sexp =
+let[@inline never] stag_incorrect_n_args loc tag sexp =
   error ~loc ~sexp (sprintf "sum tag %S has incorrect number of arguments" tag)
 ;;
 
-let stag_takes_args = simple_error "this constructor requires arguments"
-let nested_list_invalid_sum = simple_error "expected a variant type, saw a nested list"
-let empty_list_invalid_sum = simple_error "expected a variant type, saw an empty list"
+let[@inline never] stag_takes_args loc sexp =
+  simple_error "this constructor requires arguments" loc sexp
+;;
 
-let unexpected_stag loc expected_cnstrs sexp =
+let[@inline never] nested_list_invalid_sum loc sexp =
+  simple_error "expected a variant type, saw a nested list" loc sexp
+;;
+
+let[@inline never] empty_list_invalid_sum loc sexp =
+  simple_error "expected a variant type, saw an empty list" loc sexp
+;;
+
+let[@inline never] unexpected_stag loc expected_cnstrs sexp =
   let max_cnstrs = 10 in
   let expected_cnstrs =
     if List.length expected_cnstrs <= max_cnstrs
@@ -55,25 +68,27 @@ let unexpected_stag loc expected_cnstrs sexp =
 
 (* Errors concerning records *)
 
-let record_sexp_bool_with_payload =
-  simple_error "record conversion: a [sexp.bool] field was given a payload"
+let[@inline never] record_sexp_bool_with_payload loc sexp =
+  simple_error "record conversion: a [sexp.bool] field was given a payload" loc sexp
 ;;
 
-let record_only_pairs_expected =
+let[@inline never] record_only_pairs_expected loc sexp =
   simple_error
     "record conversion: only pairs expected, their first element must be an atom"
+    loc
+    sexp
 ;;
 
-let record_invalid_fields ~what ~loc fld_names sexp =
+let[@inline never] record_invalid_fields ~what ~loc fld_names sexp =
   let fld_names_str = String.concat fld_names ~sep:" " in
   error ~loc ~sexp (sprintf "%s: %s" what fld_names_str)
 ;;
 
-let record_duplicate_fields loc fld_names sexp =
+let[@inline never] record_duplicate_fields loc fld_names sexp =
   record_invalid_fields ~what:"duplicate fields" ~loc fld_names sexp
 ;;
 
-let record_missing_and_extra_fields loc sexp ~missing ~extras =
+let[@inline never] record_missing_and_extra_fields loc sexp ~missing ~extras =
   match missing, extras with
   | [], [] -> assert false
   | _ :: _, [] -> record_invalid_fields ~what:"missing fields" ~loc missing sexp
@@ -91,37 +106,52 @@ let record_missing_and_extra_fields loc sexp ~missing ~extras =
          missing_fields)
 ;;
 
-let record_list_instead_atom = simple_error "list expected for record, found atom instead"
+let[@inline never] record_list_instead_atom loc sexp =
+  simple_error "list expected for record, found atom instead" loc sexp
+;;
 
-let record_poly_field_value =
-  simple_error "cannot convert values of types resulting from polymorphic record fields"
+let[@inline never] record_poly_field_value loc sexp =
+  simple_error
+    "cannot convert values of types resulting from polymorphic record fields"
+    loc
+    sexp
 ;;
 
 (* Errors concerning polymorphic variants *)
 
 exception No_variant_match
 
-let no_variant_match () = raise No_variant_match
-let no_matching_variant_found = simple_error "no matching variant found"
-let ptag_no_args = simple_error "polymorphic variant does not take arguments"
+let[@inline never] no_variant_match () = raise No_variant_match
 
-let ptag_incorrect_n_args loc cnstr sexp =
+let[@inline never] no_matching_variant_found loc sexp =
+  simple_error "no matching variant found" loc sexp
+;;
+
+let[@inline never] ptag_no_args loc sexp =
+  simple_error "polymorphic variant does not take arguments" loc sexp
+;;
+
+let[@inline never] ptag_incorrect_n_args loc cnstr sexp =
   error
     ~loc
     ~sexp
     (sprintf "polymorphic variant tag %S has incorrect number of arguments" cnstr)
 ;;
 
-let ptag_takes_args = simple_error "polymorphic variant tag takes an argument"
-
-let nested_list_invalid_poly_var =
-  simple_error "a nested list is an invalid polymorphic variant"
+let[@inline never] ptag_takes_args loc sexp =
+  simple_error "polymorphic variant tag takes an argument" loc sexp
 ;;
 
-let empty_list_invalid_poly_var =
-  simple_error "the empty list is an invalid polymorphic variant"
+let[@inline never] nested_list_invalid_poly_var loc sexp =
+  simple_error "a nested list is an invalid polymorphic variant" loc sexp
 ;;
 
-let empty_type = simple_error "trying to convert an empty type"
+let[@inline never] empty_list_invalid_poly_var loc sexp =
+  simple_error "the empty list is an invalid polymorphic variant" loc sexp
+;;
+
+let[@inline never] empty_type loc sexp =
+  simple_error "trying to convert an empty type" loc sexp
+;;
 
 type nothing = |

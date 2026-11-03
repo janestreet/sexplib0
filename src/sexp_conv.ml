@@ -98,75 +98,30 @@ let default_string_of_float =
 let read_old_option_format = Dynamic.make true
 let write_old_option_format = Dynamic.make true
 let list_map f l = List.map l ~f
-
-let list_map__stack f lst =
-  let rec rev lst acc =
-    match lst with
-    | [] -> acc
-    | hd :: tl -> rev tl (hd :: acc)
-  in
-  let rec rev_map lst acc =
-    match lst with
-    | [] -> acc
-    | hd :: tl -> rev_map tl (f hd :: acc)
-  in
-  rev (rev_map lst []) []
-;;
-
 let[@zero_alloc] sexp_of_unit_u () = List []
-let sexp_of_unit_u__stack = sexp_of_unit_u
 let sexp_of_unit () = (sexp_of_unit_u [@inlined]) ()
-let sexp_of_unit__stack () = (sexp_of_unit_u__stack [@inlined]) ()
 
 let[@zero_alloc] sexp_of_bool_u = function
   | false -> Atom "false"
   | true -> Atom "true"
 ;;
 
-let sexp_of_bool_u__stack = sexp_of_bool_u
 let sexp_of_bool b = (sexp_of_bool_u [@inlined]) (unbox_bool b)
-let sexp_of_bool__stack b = (sexp_of_bool_u__stack [@inlined]) (unbox_bool b)
 let sexp_of_string str = Atom str
-let sexp_of_string__stack str = Atom str
 let sexp_of_bytes bytes = Atom (Bytes.to_string bytes)
-let sexp_of_bytes__stack bytes = Atom (bytes_to_string_local bytes)
 let sexp_of_int n = Atom (string_of_int n)
-let sexp_of_int__stack n = Atom (string_of_int n)
 let sexp_of_float n = Atom ((Dynamic.get default_string_of_float) n)
-
-let sexp_of_float__stack n =
-  Atom ((Dynamic.get default_string_of_float) (globalize_float n))
-;;
-
 let sexp_of_float_u n = (sexp_of_float [@inlined]) (box_float n)
-let sexp_of_float_u__stack n = (sexp_of_float__stack [@inlined]) (box_float n)
 let sexp_of_int32 n = Atom (Int32.to_string n)
-let sexp_of_int32__stack n = Atom (string_of_int32 n)
-let sexp_of_int32_u n = (sexp_of_int32 [@inlined]) (box_int32 n)
-let sexp_of_int32_u__stack n = (sexp_of_int32__stack [@inlined]) (box_int32 n)
+let sexp_of_int32_u n = (sexp_of_int32 [@inlined]) (Int32_u.box n)
 let sexp_of_int64 n = Atom (Int64.to_string n)
-let sexp_of_int64__stack n = Atom (string_of_int64 n)
-let sexp_of_int64_u n = (sexp_of_int64 [@inlined]) (box_int64 n)
-let sexp_of_int64_u__stack n = (sexp_of_int64__stack [@inlined]) (box_int64 n)
+let sexp_of_int64_u n = (sexp_of_int64 [@inlined]) (Int64_u.box n)
 let sexp_of_nativeint n = Atom (Nativeint.to_string n)
-let sexp_of_nativeint__stack n = Atom (string_of_nativeint n)
-let sexp_of_nativeint_u n = (sexp_of_nativeint [@inlined]) (box_nativeint n)
-let sexp_of_nativeint_u__stack n = (sexp_of_nativeint__stack [@inlined]) (box_nativeint n)
+let sexp_of_nativeint_u n = (sexp_of_nativeint [@inlined]) (Nativeint_u.box n)
 let sexp_of_ref sexp_of__a rf = sexp_of__a !rf
-let sexp_of_ref__stack sexp_of__a rf = sexp_of__a !rf
 let sexp_of_lazy_t sexp_of__a lv = sexp_of__a (Lazy.force lv)
-let sexp_of_lazy_t__stack sexp_of__a lv = sexp_of__a (lazy_force lv)
 
 let sexp_of_option sexp_of__a option =
-  let write_old_option_format = Dynamic.get write_old_option_format in
-  match option with
-  | Some x when write_old_option_format -> List [ sexp_of__a x ]
-  | Some x -> List [ Atom "some"; sexp_of__a x ]
-  | None when write_old_option_format -> List []
-  | None -> Atom "none"
-;;
-
-let sexp_of_option__stack sexp_of__a option =
   let write_old_option_format = Dynamic.get write_old_option_format in
   match option with
   | Some x when write_old_option_format -> List [ sexp_of__a x ]
@@ -184,15 +139,6 @@ let sexp_of_or_null sexp_of__a or_null =
   | Null -> Atom "null"
 ;;
 
-let sexp_of_or_null__stack sexp_of__a or_null =
-  let write_old_option_format = Dynamic.get write_old_option_format in
-  match or_null with
-  | This x when write_old_option_format -> List [ sexp_of__a x ]
-  | This x -> List [ Atom "this"; sexp_of__a x ]
-  | Null when write_old_option_format -> List []
-  | Null -> Atom "null"
-;;
-
 let sexp_of_pair sexp_of__a sexp_of__b (a, b) = List [ sexp_of__a a; sexp_of__b b ]
 
 let sexp_of_triple sexp_of__a sexp_of__b sexp_of__c (a, b, c) =
@@ -200,7 +146,6 @@ let sexp_of_triple sexp_of__a sexp_of__b sexp_of__c (a, b, c) =
 ;;
 
 let sexp_of_list sexp_of__a lst = List (List.map lst ~f:sexp_of__a)
-let sexp_of_list__stack sexp_of__a lst = List (list_map__stack sexp_of__a lst)
 
 (* Rebind basic [Array] primitives over [value_or_null mod separable] *)
 module Array = struct
@@ -219,33 +164,12 @@ let sexp_of_array : type a. (a -> Sexp.t) -> a array -> Sexp.t =
   List !lst_ref
 ;;
 
-let sexp_of_array__stack : 'a. ('a -> Sexp.t) -> 'a array -> Sexp.t =
-  fun sexp_of__a ar ->
-  let rec loop i acc =
-    if i < 0 then List acc else loop (i - 1) (sexp_of__a ar.(i) :: acc)
-  in
-  loop (Array.length ar - 1) []
-;;
-
 let sexp_of_floatarray ar =
   let lst_ref = ref [] in
   for i = Float.Array.length ar - 1 downto 0 do
     lst_ref := sexp_of_float (Float.Array.unsafe_get ar i) :: !lst_ref
   done;
   List !lst_ref
-;;
-
-let sexp_of_floatarray__stack ar =
-  let open struct
-    external unsafe_get : floatarray -> int -> float = "%floatarray_unsafe_get"
-    external length : floatarray -> int = "%floatarray_length"
-  end in
-  let rec loop i acc =
-    if i < 0
-    then List acc
-    else loop (i - 1) (sexp_of_float__stack (unsafe_get ar i) :: acc)
-  in
-  loop (length ar - 1) []
 ;;
 
 let sexp_of_hashtbl sexp_of_key sexp_of_val htbl =
@@ -357,8 +281,8 @@ let printexc_prefer_sexp exn =
 exception Of_sexp_error = Sexp.Of_sexp_error
 
 let record_check_extra_fields = Dynamic.make true
-let of_sexp_error_exn exc sexp = raise (Of_sexp_error (exc, sexp))
-let of_sexp_error what sexp = raise (Of_sexp_error (Failure what, sexp))
+let[@inline never] of_sexp_error_exn exc sexp = raise (Of_sexp_error (exc, sexp))
+let[@inline never] of_sexp_error what sexp = raise (Of_sexp_error (Failure what, sexp))
 
 let unit_of_sexp sexp =
   match sexp with
@@ -443,7 +367,7 @@ let int32_of_sexp sexp =
   | List _ -> of_sexp_error "int32_of_sexp: atom needed" sexp
 ;;
 
-let int32_u_of_sexp sexp = unbox_int32 ((int32_of_sexp [@inlined]) sexp)
+let int32_u_of_sexp sexp = Int32_u.unbox ((int32_of_sexp [@inlined]) sexp)
 
 let int64_of_sexp sexp =
   match sexp with
@@ -453,7 +377,7 @@ let int64_of_sexp sexp =
   | List _ -> of_sexp_error "int64_of_sexp: atom needed" sexp
 ;;
 
-let int64_u_of_sexp sexp = unbox_int64 ((int64_of_sexp [@inlined]) sexp)
+let int64_u_of_sexp sexp = Int64_u.unbox ((int64_of_sexp [@inlined]) sexp)
 
 let nativeint_of_sexp sexp =
   match sexp with
@@ -463,7 +387,7 @@ let nativeint_of_sexp sexp =
   | List _ -> of_sexp_error "nativeint_of_sexp: atom needed" sexp
 ;;
 
-let nativeint_u_of_sexp sexp = unbox_nativeint ((nativeint_of_sexp [@inlined]) sexp)
+let nativeint_u_of_sexp sexp = Nativeint_u.unbox ((nativeint_of_sexp [@inlined]) sexp)
 let ref_of_sexp a__of_sexp sexp = ref (a__of_sexp sexp)
 let lazy_t_of_sexp a__of_sexp sexp = Lazy.from_val (a__of_sexp sexp)
 
@@ -998,17 +922,4 @@ let[@inline always] sexp_of_char (char : char) =
   else fallback_sexp_of_char char [@tail]
 ;;
 
-let[@inline never] [@local never] [@specialise never] fallback_sexp_of_char__stack
-  (char : char)
-  =
-  Atom ((string_make_local [@inlined never]) 1 char)
-;;
-
-let[@inline always] sexp_of_char__stack (char : char) =
-  if is_valid_char char
-  then sexp_of_char_statically_allocated char
-  else fallback_sexp_of_char__stack char
-;;
-
 let sexp_of_char_u char = (sexp_of_char [@inlined]) (box_char char)
-let sexp_of_char_u__stack char = (sexp_of_char__stack [@inlined]) (box_char char)

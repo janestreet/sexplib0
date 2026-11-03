@@ -106,7 +106,6 @@ module type Sexp = sig
       creating a circular dependency *)
   val t_of_sexp : t -> t
   val sexp_of_t : t -> t
-  val sexp_of_t__stack : t -> t
   val equal : t -> t -> bool
   val compare : t -> t -> int
   val globalize : t -> t
@@ -162,14 +161,10 @@ module type Sexp = sig
 
   include Pretty_printing with type output := string
 
-  (** See [Pretty_printing.to_string_hum], [to_string_mach], and [to_string],
-      respectively. *)
+  (** See [Pretty_printing.to_string_hum], [to_string_mach], [to_string], and
+      [to_buffer_gen], respectively. *)
 
   (** WARNING [to_string_hum__stack] globalizes [t] if it is allocated on the stack. *)
-  val to_string_hum__stack : ?indent:int -> ?max_width:int -> t -> string
-
-  val to_string_mach__stack : t -> string
-  val to_string__stack : t -> string
 
   (** {1 Styles} *)
 
