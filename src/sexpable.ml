@@ -298,7 +298,7 @@ module type Sexp_of__stack = sig
 
   [@@@ocaml.text "/*"]
 
-  val sexp_of_t__stack : local_ t -> local_ Sexp.t
+  val sexp_of_t__stack : t @ local -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -321,7 +321,7 @@ module type S1__stack = sig
 
   val sexp_of_t__stack
     : ('a : value).
-    (local_ 'a -> local_ Sexp.t) -> local_ 'a t -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local) -> 'a t @ local -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -341,10 +341,10 @@ module type S2__stack = sig
 
   val sexp_of_t__stack
     : ('a : value) ('b : value).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> local_ ('a, 'b) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('a, 'b) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -367,11 +367,11 @@ module type S3__stack = sig
 
   val sexp_of_t__stack
     : ('a : value) ('b : value) ('c : value).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> (local_ 'c -> local_ Sexp.t)
-    -> local_ ('a, 'b, 'c) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('c @ local -> Sexp.t @ local)
+    -> ('a, 'b, 'c) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -395,11 +395,11 @@ module type S3__value__value__any__stack = sig
 
   val sexp_of_t__stack
     : ('a : value) ('b : value) ('c : any).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> (local_ 'c -> local_ Sexp.t)
-    -> local_ ('a, 'b, 'c) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('c @ local -> Sexp.t @ local)
+    -> ('a, 'b, 'c) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -423,10 +423,10 @@ module type S2__value__any__stack = sig
 
   val sexp_of_t__stack
     : ('a : value) ('b : any).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> local_ ('a, 'b) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('a, 'b) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -449,11 +449,11 @@ module type S3__value__any__value__stack = sig
 
   val sexp_of_t__stack
     : ('a : value) ('b : any) ('c : value).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> (local_ 'c -> local_ Sexp.t)
-    -> local_ ('a, 'b, 'c) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('c @ local -> Sexp.t @ local)
+    -> ('a, 'b, 'c) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -477,11 +477,11 @@ module type S3__value__any__any__stack = sig
 
   val sexp_of_t__stack
     : ('a : value) ('b : any) ('c : any).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> (local_ 'c -> local_ Sexp.t)
-    -> local_ ('a, 'b, 'c) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('c @ local -> Sexp.t @ local)
+    -> ('a, 'b, 'c) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -503,7 +503,7 @@ module type S1__any__stack = sig
 
   val sexp_of_t__stack
     : ('a : any).
-    (local_ 'a -> local_ Sexp.t) -> local_ 'a t -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local) -> 'a t @ local -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -523,10 +523,10 @@ module type S2__any__value__stack = sig
 
   val sexp_of_t__stack
     : ('a : any) ('b : value).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> local_ ('a, 'b) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('a, 'b) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -549,11 +549,11 @@ module type S3__any__value__value__stack = sig
 
   val sexp_of_t__stack
     : ('a : any) ('b : value) ('c : value).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> (local_ 'c -> local_ Sexp.t)
-    -> local_ ('a, 'b, 'c) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('c @ local -> Sexp.t @ local)
+    -> ('a, 'b, 'c) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -577,11 +577,11 @@ module type S3__any__value__any__stack = sig
 
   val sexp_of_t__stack
     : ('a : any) ('b : value) ('c : any).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> (local_ 'c -> local_ Sexp.t)
-    -> local_ ('a, 'b, 'c) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('c @ local -> Sexp.t @ local)
+    -> ('a, 'b, 'c) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -605,10 +605,10 @@ module type S2__any__any__stack = sig
 
   val sexp_of_t__stack
     : ('a : any) ('b : any).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> local_ ('a, 'b) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('a, 'b) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -631,11 +631,11 @@ module type S3__any__any__value__stack = sig
 
   val sexp_of_t__stack
     : ('a : any) ('b : any) ('c : value).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> (local_ 'c -> local_ Sexp.t)
-    -> local_ ('a, 'b, 'c) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('c @ local -> Sexp.t @ local)
+    -> ('a, 'b, 'c) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 
@@ -659,11 +659,11 @@ module type S3__any__any__any__stack = sig
 
   val sexp_of_t__stack
     : ('a : any) ('b : any) ('c : any).
-    (local_ 'a -> local_ Sexp.t)
-    -> (local_ 'b -> local_ Sexp.t)
-    -> (local_ 'c -> local_ Sexp.t)
-    -> local_ ('a, 'b, 'c) t
-    -> local_ Sexp.t
+    ('a @ local -> Sexp.t @ local)
+    -> ('b @ local -> Sexp.t @ local)
+    -> ('c @ local -> Sexp.t @ local)
+    -> ('a, 'b, 'c) t @ local
+    -> Sexp.t @ local
 
   [@@@ocaml.text "/*"]
 

@@ -1,6 +1,6 @@
 include Sexp_intf.Definitions
 
-external globalize_string : local_ string -> string @@ portable = "%obj_dup"
+external globalize_string : string @ local -> string @@ portable = "%obj_dup"
 
 let rec globalize : t @ local -> t @ global = function
   | Atom atom -> Atom (globalize_string atom)

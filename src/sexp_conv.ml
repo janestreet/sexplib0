@@ -31,17 +31,17 @@ end
 
 (* Conversion of OCaml-values to S-expressions *)
 
-external globalize_float : local_ float -> float @@ portable = "%obj_dup"
-external bytes_length : local_ bytes -> int @@ portable = "%bytes_length"
+external globalize_float : float @ local -> float @@ portable = "%obj_dup"
+external bytes_length : bytes @ local -> int @@ portable = "%bytes_length"
 
 open Basement.Primitives
 
-external create_local_bytes : int -> local_ bytes @@ portable = "caml_create_local_bytes"
+external create_local_bytes : int -> bytes @ local @@ portable = "caml_create_local_bytes"
 
 external unsafe_blit_bytes
-  :  src:local_ bytes
+  :  src:bytes @ local
   -> src_pos:int
-  -> dst:local_ bytes
+  -> dst:bytes @ local
   -> dst_pos:int
   -> len:int
   -> unit
@@ -50,8 +50,8 @@ external unsafe_blit_bytes
 [@@noalloc]
 
 external unsafe_bytes_to_string
-  :  local_ bytes
-  -> local_ string
+  :  bytes @ local
+  -> string @ local
   @@ portable
   = "%bytes_to_string"
 
@@ -63,7 +63,7 @@ let bytes_to_string_local b = exclave_
 ;;
 
 external unsafe_fill_bytes
-  :  local_ bytes
+  :  bytes @ local
   -> pos:int
   -> len:int
   -> char
@@ -78,13 +78,30 @@ let string_make_local n c = exclave_
   unsafe_bytes_to_string s
 ;;
 
-external format_float : string -> local_ float -> string @@ portable = "caml_format_float"
-external format_int32 : string -> local_ int32 -> string @@ portable = "caml_int32_format"
-external format_int64 : string -> local_ int64 -> string @@ portable = "caml_int64_format"
+external format_float
+  :  string
+  -> float @ local
+  -> string
+  @@ portable
+  = "caml_format_float"
+
+external format_int32
+  :  string
+  -> int32 @ local
+  -> string
+  @@ portable
+  = "caml_int32_format"
+
+external format_int64
+  :  string
+  -> int64 @ local
+  -> string
+  @@ portable
+  = "caml_int64_format"
 
 external format_nativeint
   :  string
-  -> local_ nativeint
+  -> nativeint @ local
   -> string
   @@ portable
   = "caml_nativeint_format"
@@ -160,18 +177,18 @@ let sexp_of_float_u n = (sexp_of_float [@inlined]) (box_float n)
 let sexp_of_float_u__stack n = exclave_ (sexp_of_float__stack [@inlined]) (box_float n)
 let sexp_of_int32 n = Atom (Int32.to_string n)
 let sexp_of_int32__stack n = exclave_ Atom (string_of_int32 n)
-let sexp_of_int32_u n = (sexp_of_int32 [@inlined]) (box_int32 n)
-let sexp_of_int32_u__stack n = exclave_ (sexp_of_int32__stack [@inlined]) (box_int32 n)
+let sexp_of_int32_u n = (sexp_of_int32 [@inlined]) (Int32_u.box n)
+let sexp_of_int32_u__stack n = exclave_ (sexp_of_int32__stack [@inlined]) (Int32_u.box n)
 let sexp_of_int64 n = Atom (Int64.to_string n)
 let sexp_of_int64__stack n = exclave_ Atom (string_of_int64 n)
-let sexp_of_int64_u n = (sexp_of_int64 [@inlined]) (box_int64 n)
-let sexp_of_int64_u__stack n = exclave_ (sexp_of_int64__stack [@inlined]) (box_int64 n)
+let sexp_of_int64_u n = (sexp_of_int64 [@inlined]) (Int64_u.box n)
+let sexp_of_int64_u__stack n = exclave_ (sexp_of_int64__stack [@inlined]) (Int64_u.box n)
 let sexp_of_nativeint n = Atom (Nativeint.to_string n)
 let sexp_of_nativeint__stack n = exclave_ Atom (string_of_nativeint n)
-let sexp_of_nativeint_u n = (sexp_of_nativeint [@inlined]) (box_nativeint n)
+let sexp_of_nativeint_u n = (sexp_of_nativeint [@inlined]) (Nativeint_u.box n)
 
 let sexp_of_nativeint_u__stack n = exclave_
-  (sexp_of_nativeint__stack [@inlined]) (box_nativeint n)
+  (sexp_of_nativeint__stack [@inlined]) (Nativeint_u.box n)
 ;;
 
 let sexp_of_ref sexp_of__a rf = sexp_of__a !rf
@@ -264,7 +281,7 @@ let sexp_of_array
 
 let sexp_of_array__stack
   : ('a : value_or_null mod separable).
-  (local_ 'a -> local_ Sexp.t) -> local_ 'a array -> local_ Sexp.t
+  ('a @ local -> Sexp.t @ local) -> 'a array @ local -> Sexp.t @ local
   =
   fun sexp_of__a ar -> exclave_
   let rec loop i acc = exclave_
@@ -409,8 +426,8 @@ let printexc_prefer_sexp exn =
 exception Of_sexp_error = Sexp.Of_sexp_error
 
 let record_check_extra_fields = Dynamic.make true
-let of_sexp_error_exn exc sexp = raise (Of_sexp_error (exc, sexp))
-let of_sexp_error what sexp = raise (Of_sexp_error (Failure what, sexp))
+let[@inline never] of_sexp_error_exn exc sexp = raise (Of_sexp_error (exc, sexp))
+let[@inline never] of_sexp_error what sexp = raise (Of_sexp_error (Failure what, sexp))
 
 let unit_of_sexp sexp =
   match sexp with
@@ -495,7 +512,7 @@ let int32_of_sexp sexp =
   | List _ -> of_sexp_error "int32_of_sexp: atom needed" sexp
 ;;
 
-let int32_u_of_sexp sexp = unbox_int32 ((int32_of_sexp [@inlined]) sexp)
+let int32_u_of_sexp sexp = Int32_u.unbox ((int32_of_sexp [@inlined]) sexp)
 
 let int64_of_sexp sexp =
   match sexp with
@@ -505,7 +522,7 @@ let int64_of_sexp sexp =
   | List _ -> of_sexp_error "int64_of_sexp: atom needed" sexp
 ;;
 
-let int64_u_of_sexp sexp = unbox_int64 ((int64_of_sexp [@inlined]) sexp)
+let int64_u_of_sexp sexp = Int64_u.unbox ((int64_of_sexp [@inlined]) sexp)
 
 let nativeint_of_sexp sexp =
   match sexp with
@@ -515,7 +532,7 @@ let nativeint_of_sexp sexp =
   | List _ -> of_sexp_error "nativeint_of_sexp: atom needed" sexp
 ;;
 
-let nativeint_u_of_sexp sexp = unbox_nativeint ((nativeint_of_sexp [@inlined]) sexp)
+let nativeint_u_of_sexp sexp = Nativeint_u.unbox ((nativeint_of_sexp [@inlined]) sexp)
 let ref_of_sexp a__of_sexp sexp = ref (a__of_sexp sexp)
 let lazy_t_of_sexp a__of_sexp sexp = Lazy.from_val (a__of_sexp sexp)
 

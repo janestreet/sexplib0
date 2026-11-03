@@ -33,64 +33,67 @@ val read_old_option_format : bool Dynamic.t
 val list_map : ('a -> 'b) -> 'a list -> 'b list
 
 (** As [list_map], but operating over locally-allocated values. *)
-val list_map__stack : local_ (local_ 'a -> local_ 'b) -> local_ 'a list -> local_ 'b list
+val list_map__stack
+  :  ('a @ local -> 'b @ local) @ local
+  -> 'a list @ local
+  -> 'b list @ local
 
 (** [sexp_of_unit ()] converts a value of type [unit] to an S-expression. *)
 val sexp_of_unit : unit -> Sexp.t
 
 (** As [sexp_of_unit], but returning a locally-allocated sexp. *)
-val sexp_of_unit__stack : local_ unit -> local_ Sexp.t
+val sexp_of_unit__stack : unit @ local -> Sexp.t @ local
 
 (** [sexp_of_unit_u #()] converts a value of type [unit#] to an S-expression. *)
 val sexp_of_unit_u : unit# -> Sexp.t
 
 (** As [sexp_of_unit_u], but returning a locally-allocated sexp. *)
-val sexp_of_unit_u__stack : local_ unit# -> local_ Sexp.t
+val sexp_of_unit_u__stack : local_ unit# -> Sexp.t @ local
 
 (** [sexp_of_bool b] converts the value [b] of type [bool] to an S-expression. *)
 val sexp_of_bool : bool -> Sexp.t
 
 (** As [sexp_of_bool], but returning a locally-allocated sexp. *)
-val sexp_of_bool__stack : local_ bool -> local_ Sexp.t
+val sexp_of_bool__stack : bool @ local -> Sexp.t @ local
 
 (** [sexp_of_bool_u b] converts the value [b] of type [bool#] to an S-expression. *)
 val sexp_of_bool_u : bool# -> Sexp.t
 
 (** As [sexp_of_bool_u], but returning a locally-allocated sexp. *)
-val sexp_of_bool_u__stack : local_ bool# -> local_ Sexp.t
+val sexp_of_bool_u__stack : local_ bool# -> Sexp.t @ local
 
 (** [sexp_of_string str] converts the value [str] of type [string] to an S-expression. *)
 val sexp_of_string : string -> Sexp.t
 
 (** As [sexp_of_string], but returning a locally-allocated sexp. *)
-val sexp_of_string__stack : local_ string -> local_ Sexp.t
+val sexp_of_string__stack : string @ local -> Sexp.t @ local
 
 (** [sexp_of_bytes str] converts the value [str] of type [bytes] to an S-expression. *)
 val sexp_of_bytes : bytes -> Sexp.t
 
 (** As [sexp_of_bytes], but returning a locally-allocated sexp. *)
-val sexp_of_bytes__stack : local_ bytes -> local_ Sexp.t
+val sexp_of_bytes__stack : bytes @ local -> Sexp.t @ local
 
 (** [sexp_of_char c] converts the value [c] of type [char] to an S-expression. *)
 val sexp_of_char : char -> Sexp.t
 
 (** As [sexp_of_char], but returning a locally-allocated sexp. Currently, the sexp will
     contain a one-character string which is heap-allocated. *)
-val sexp_of_char__stack : local_ char -> local_ Sexp.t
+val sexp_of_char__stack : char @ local -> Sexp.t @ local
 
 (** [sexp_of_char_u c] converts the value [c] of type [char#] to an S-expression. *)
 val sexp_of_char_u : char# -> Sexp.t
 
 (** As [sexp_of_char_u], but returning a locally-allocated sexp. Currently, the sexp will
     contain a one-character string which is heap-allocated. *)
-val sexp_of_char_u__stack : local_ char# -> local_ Sexp.t
+val sexp_of_char_u__stack : local_ char# -> Sexp.t @ local
 
 (** [sexp_of_int n] converts the value [n] of type [int] to an S-expression. *)
 val sexp_of_int : int -> Sexp.t
 
 (** As [sexp_of_int], but returning a locally-allocated sexp. Currently, the sexp will
     contain a formatted string which is heap-allocated. *)
-val sexp_of_int__stack : local_ int -> local_ Sexp.t
+val sexp_of_int__stack : int @ local -> Sexp.t @ local
 
 (** [sexp_of_float n] converts the value [n] of type [float] to an S-expression. *)
 val sexp_of_float : float -> Sexp.t
@@ -98,53 +101,53 @@ val sexp_of_float : float -> Sexp.t
 (** As [sexp_of_float], but returning a locally-allocated sexp. Currently, the float will
     be copied to the heap, and the sexp will contain a formatted string which is
     heap-allocated. *)
-val sexp_of_float__stack : local_ float -> local_ Sexp.t
+val sexp_of_float__stack : float @ local -> Sexp.t @ local
 
 (** [sexp_of_float_u n] converts the value [n] of type [float#] to an S-expression. *)
 val sexp_of_float_u : float# -> Sexp.t
 
 (** As [sexp_of_float_u], but returning a locally-allocated sexp. *)
-val sexp_of_float_u__stack : local_ float# -> local_ Sexp.t
+val sexp_of_float_u__stack : local_ float# -> Sexp.t @ local
 
 (** [sexp_of_int32 n] converts the value [n] of type [int32] to an S-expression. *)
 val sexp_of_int32 : int32 -> Sexp.t
 
 (** As [sexp_of_int32], but returning a locally-allocated sexp. Currently, the sexp will
     contain a formatted string which is heap-allocated. *)
-val sexp_of_int32__stack : local_ int32 -> local_ Sexp.t
+val sexp_of_int32__stack : int32 @ local -> Sexp.t @ local
 
-(** [sexp_of_int32_u n] converts the value [n] of type [int32#] to an S-expression. *)
-val sexp_of_int32_u : int32# -> Sexp.t
+(** [sexp_of_int32_u n] converts the value [n] of type [Int32_u.t] to an S-expression. *)
+val sexp_of_int32_u : Int32_u.t -> Sexp.t
 
 (** As [sexp_of_int32_u], but returning a locally-allocated sexp. *)
-val sexp_of_int32_u__stack : local_ int32# -> local_ Sexp.t
+val sexp_of_int32_u__stack : local_ Int32_u.t -> Sexp.t @ local
 
 (** [sexp_of_int64 n] converts the value [n] of type [int64] to an S-expression. *)
 val sexp_of_int64 : int64 -> Sexp.t
 
 (** As [sexp_of_int64], but returning a locally-allocated sexp. Currently, the sexp will
     contain a formatted string which is heap-allocated. *)
-val sexp_of_int64__stack : local_ int64 -> local_ Sexp.t
+val sexp_of_int64__stack : int64 @ local -> Sexp.t @ local
 
-(** [sexp_of_int64_u n] converts the value [n] of type [int64#] to an S-expression. *)
-val sexp_of_int64_u : int64# -> Sexp.t
+(** [sexp_of_int64_u n] converts the value [n] of type [Int64_u.t] to an S-expression. *)
+val sexp_of_int64_u : Int64_u.t -> Sexp.t
 
 (** As [sexp_of_int64_u], but returning a locally-allocated sexp. *)
-val sexp_of_int64_u__stack : local_ int64# -> local_ Sexp.t
+val sexp_of_int64_u__stack : local_ Int64_u.t -> Sexp.t @ local
 
 (** [sexp_of_nativeint n] converts the value [n] of type [nativeint] to an S-expression. *)
 val sexp_of_nativeint : nativeint -> Sexp.t
 
 (** As [sexp_of_nativeint], but returning a locally-allocated sexp. Currently, the sexp
     will contain a formatted string which is heap-allocated. *)
-val sexp_of_nativeint__stack : local_ nativeint -> local_ Sexp.t
+val sexp_of_nativeint__stack : nativeint @ local -> Sexp.t @ local
 
-(** [sexp_of_nativeint_u n] converts the value [n] of type [nativeint#] to an
+(** [sexp_of_nativeint_u n] converts the value [n] of type [Nativeint_u.t] to an
     S-expression. *)
-val sexp_of_nativeint_u : nativeint# -> Sexp.t
+val sexp_of_nativeint_u : Nativeint_u.t -> Sexp.t
 
 (** As [sexp_of_nativeint_u], but returning a locally-allocated sexp. *)
-val sexp_of_nativeint_u__stack : local_ nativeint# -> local_ Sexp.t
+val sexp_of_nativeint_u__stack : local_ Nativeint_u.t -> Sexp.t @ local
 
 (** [sexp_of_ref conv r] converts the value [r] of type ['a ref] to an S-expression. Uses
     [conv] to convert values of type ['a] to an S-expression. *)
@@ -153,7 +156,7 @@ val sexp_of_ref : ('a : value_or_null). ('a -> Sexp.t) -> 'a ref -> Sexp.t
 (** As [sexp_of_ref], but returning a locally-allocated sexp. *)
 val sexp_of_ref__stack
   : ('a : value_or_null).
-  (local_ 'a -> local_ Sexp.t) -> local_ 'a ref -> local_ Sexp.t
+  ('a @ local -> Sexp.t @ local) -> 'a ref @ local -> Sexp.t @ local
 
 (** [sexp_of_lazy_t conv l] converts the value [l] of type ['a lazy_t] to an S-expression.
     Uses [conv] to convert values of type ['a] to an S-expression. *)
@@ -162,7 +165,7 @@ val sexp_of_lazy_t : ('a : value). ('a -> Sexp.t) -> 'a lazy_t -> Sexp.t
 (** As [sexp_of_lazy_t], but returning a locally-allocated sexp. *)
 val sexp_of_lazy_t__stack
   : ('a : value).
-  (local_ 'a -> local_ Sexp.t) -> local_ 'a lazy_t -> local_ Sexp.t
+  ('a @ local -> Sexp.t @ local) -> 'a lazy_t @ local -> Sexp.t @ local
 
 (** [sexp_of_option conv opt] converts the value [opt] of type ['a option] to an
     S-expression. Uses [conv] to convert values of type ['a] to an S-expression. *)
@@ -171,7 +174,7 @@ val sexp_of_option : ('a : value_or_null). ('a -> Sexp.t) -> 'a option -> Sexp.t
 (** As [sexp_of_option], but returning a locally-allocated sexp. *)
 val sexp_of_option__stack
   : ('a : value_or_null).
-  (local_ 'a -> local_ Sexp.t) -> local_ 'a option -> local_ Sexp.t
+  ('a @ local -> Sexp.t @ local) -> 'a option @ local -> Sexp.t @ local
 
 (** [sexp_of_or_null conv orn] converts the value [orn] of type ['a or_null] to an
     S-expression. Uses [conv] to convert values of type ['a] to an S-expression. *)
@@ -180,7 +183,7 @@ val sexp_of_or_null : ('a : value). ('a -> Sexp.t) -> 'a Or_null_shim.t -> Sexp.
 (** As [sexp_of_or_null], but returning a locally-allocated sexp. *)
 val sexp_of_or_null__stack
   : ('a : value).
-  (local_ 'a -> local_ Sexp.t) -> local_ 'a Or_null_shim.t -> local_ Sexp.t
+  ('a @ local -> Sexp.t @ local) -> 'a Or_null_shim.t @ local -> Sexp.t @ local
 
 (** [sexp_of_pair conv1 conv2 pair] converts a pair to an S-expression. It uses its first
     argument to convert the first element of the pair, and its second argument to convert
@@ -202,7 +205,7 @@ val sexp_of_list : ('a : value_or_null). ('a -> Sexp.t) -> 'a list -> Sexp.t
 (** As [sexp_of_list], but returning a locally-allocated sexp. *)
 val sexp_of_list__stack
   : ('a : value_or_null).
-  (local_ 'a -> local_ Sexp.t) -> local_ 'a list -> local_ Sexp.t
+  ('a @ local -> Sexp.t @ local) -> 'a list @ local -> Sexp.t @ local
 
 (** [sexp_of_array conv ar] converts the value [ar] of type ['a array] to an S-expression.
     Uses [conv] to convert values of type ['a] to an S-expression. *)
@@ -213,14 +216,14 @@ val sexp_of_array
 (** As [sexp_of_array], but returning a locally-allocated sexp. *)
 val sexp_of_array__stack
   : ('a : value_or_null mod separable).
-  (local_ 'a -> local_ Sexp.t) -> local_ 'a array -> local_ Sexp.t
+  ('a @ local -> Sexp.t @ local) -> 'a array @ local -> Sexp.t @ local
 
 (** [sexp_of_floatarray] converts a value of type [floatarray] to an S-expression. It is
     identical to [sexp_of_array sexp_of_float] on the corresponding [float array]. *)
 val sexp_of_floatarray : floatarray -> Sexp.t
 
 (** As [sexp_of_floatarray], but returning a locally-allocated sexp. *)
-val sexp_of_floatarray__stack : local_ floatarray -> local_ Sexp.t
+val sexp_of_floatarray__stack : floatarray @ local -> Sexp.t @ local
 
 (** [sexp_of_hashtbl conv_key conv_value htbl] converts the value [htbl] of type
     [('a, 'b) Hashtbl.t] to an S-expression. Uses [conv_key] to convert the hashtable keys
@@ -232,12 +235,12 @@ val sexp_of_hashtbl
 
 (** [sexp_of_opaque x] converts the value [x] of opaque type to an S-expression. This
     means the user need not provide converters, but the result cannot be interpreted. *)
-val sexp_of_opaque : ('a : value_or_null). local_ 'a @ contended -> Sexp.t
+val sexp_of_opaque : ('a : value_or_null). 'a @ contended local -> Sexp.t
 
 (** [sexp_of_fun f] converts the value [f] of function type to a dummy S-expression.
     Functions cannot be serialized as S-expressions, but at least a placeholder can be
     generated for pretty-printing. *)
-val sexp_of_fun : local_ ('a -> 'b) -> Sexp.t
+val sexp_of_fun : ('a -> 'b) @ local -> Sexp.t
 
 (** {6 Conversion of S-expressions to OCaml-values} *)
 
@@ -293,21 +296,21 @@ val float_u_of_sexp : Sexp.t -> float#
 (** [int32_of_sexp sexp] converts S-expression [sexp] to a value of type [int32]. *)
 val int32_of_sexp : Sexp.t -> int32
 
-(** [int32_u_of_sexp sexp] converts S-expression [sexp] to a value of type [int32#]. *)
-val int32_u_of_sexp : Sexp.t -> int32#
+(** [int32_u_of_sexp sexp] converts S-expression [sexp] to a value of type [Int32_u.t]. *)
+val int32_u_of_sexp : Sexp.t -> Int32_u.t
 
 (** [int64_of_sexp sexp] converts S-expression [sexp] to a value of type [int64]. *)
 val int64_of_sexp : Sexp.t -> int64
 
-(** [int64_u_of_sexp sexp] converts S-expression [sexp] to a value of type [int64#]. *)
-val int64_u_of_sexp : Sexp.t -> int64#
+(** [int64_u_of_sexp sexp] converts S-expression [sexp] to a value of type [Int64_u.t]. *)
+val int64_u_of_sexp : Sexp.t -> Int64_u.t
 
 (** [nativeint_of_sexp sexp] converts S-expression [sexp] to a value of type [nativeint]. *)
 val nativeint_of_sexp : Sexp.t -> nativeint
 
 (** [nativeint_u_of_sexp sexp] converts S-expression [sexp] to a value of type
-    [nativeint#]. *)
-val nativeint_u_of_sexp : Sexp.t -> nativeint#
+    [Nativeint_u.t]. *)
+val nativeint_u_of_sexp : Sexp.t -> Nativeint_u.t
 
 (** [ref_of_sexp conv sexp] converts S-expression [sexp] to a value of type ['a ref] using
     conversion function [conv], which converts an S-expression to a value of type ['a]. *)
@@ -386,7 +389,7 @@ end
 (** [sexp_of_exn exc] converts exception [exc] to an S-expression. If no suitable
     converter is found, the standard converter in [Printexc] will be used to generate an
     atomic S-expression. *)
-val sexp_of_exn : exn -> Sexp.t @@ portable
+val sexp_of_exn : exn -> Sexp.t
 
 (** Converts an exception to a string via sexp, falling back to [Printexc.to_string] if no
     sexp conversion is registered for this exception.

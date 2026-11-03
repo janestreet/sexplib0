@@ -106,7 +106,7 @@ module type Sexp = sig @@ portable
       creating a circular dependency *)
   val t_of_sexp : t -> t
   val sexp_of_t : t -> t
-  val sexp_of_t__stack : local_ t -> local_ t
+  val sexp_of_t__stack : t @ local -> t @ local
   val equal : t -> t -> bool
   val compare : t -> t -> int
   val globalize : t @ local -> t @ global
@@ -147,6 +147,8 @@ module type Sexp = sig @@ portable
       v} *)
   val message : string -> (string * t) list -> t
 
+  val message__stack : string @ local -> (string * t) list @ local -> t @ local
+
   (** {1 Defaults} *)
 
   (** [default_indent] reference to default indentation level for human-readable
@@ -162,14 +164,21 @@ module type Sexp = sig @@ portable
 
   include Pretty_printing with type output := string
 
-  (** See [Pretty_printing.to_string_hum], [to_string_mach], and [to_string],
-      respectively. *)
+  (** See [Pretty_printing.to_string_hum], [to_string_mach], [to_string], and
+      [to_buffer_gen], respectively. *)
 
   (** WARNING [to_string_hum__stack] globalizes [t] if it is allocated on the stack. *)
   val to_string_hum__stack : ?indent:int -> ?max_width:int -> t @ local -> string @ local
 
   val to_string_mach__stack : t @ local -> string @ local
   val to_string__stack : t @ local -> string @ local
+
+  val to_buffer_gen__stack
+    :  buf:'buffer
+    -> add_char:('buffer -> char -> unit)
+    -> add_string:('buffer -> string @ local -> unit)
+    -> t @ local
+    -> unit
 
   (** {1 Styles} *)
 
